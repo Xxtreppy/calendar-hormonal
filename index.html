@@ -1,0 +1,263 @@
+
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Calendarul meu hormonal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f2f6;color:#49354a;font-family:system-ui,sans-serif}
+main{max-width:650px;margin:auto;padding:16px}
+h1{font-size:27px;margin-bottom:4px}
+h2{font-size:19px}
+section{background:white;border-radius:18px;padding:16px;margin:15px 0;box-shadow:0 2px 8px #00000008}
+label{display:block;margin:12px 0;font-size:14px}
+input,select,textarea,button{font:inherit;padding:10px;border:1px solid #ddcddd;border-radius:10px;color:inherit;background:white}
+input,select,textarea{width:100%;margin-top:5px}
+button{cursor:pointer}
+.primary{background:#865b86;color:white;width:100%;border:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.day{min-height:43px;padding:5px;font-weight:bold;border:2px solid transparent}
+.selected{border-color:#49354a}
+.p0{background:#f3b4c6}
+.p1{background:#bce4d0}
+.p2{background:#f8dfa0}
+.p3{background:#dcd0f2}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.legend span{padding:6px;border-radius:7px;font-size:12px}
+small,p{line-height:1.5}
+svg{width:100%;height:auto}
+textarea{min-height:90px}
+</style>
+</head>
+<body>
+<main>
+<h1>🌸 Calendarul meu hormonal</h1>
+<p>În armonie cu propriul ritm.</p>
+
+<section>
+<h2>Setările ciclului</h2>
+<label>Prima zi a ultimei menstruații
+<input type="date" id="start"></label>
+<label>Durata ciclului (zile)
+<input type="number" id="length" min="15" max="120" value="28"></label>
+<label>Durata menstruației (zile)
+<input type="number" id="bleed" min="1" max="14" value="5"></label>
+<label><input type="checkbox" id="irregular" style="width:auto"> Ciclu neregulat / perimenopauză</label>
+<button class="primary" onclick="update()">Actualizează calendarul</button>
+</section>
+
+<section>
+<div class="row">
+<button onclick="move(-1)">❮</button>
+<h2 id="month"></h2>
+<button onclick="move(1)">❯</button>
+</div>
+<div class="grid" id="grid"></div>
+<div class="legend">
+<span class="p0">Menstruală</span>
+<span class="p1">Foliculară</span>
+<span class="p2">Ovulatorie</span>
+<span class="p3">Luteală</span>
+</div>
+<p id="forecast"></p>
+<small>Apasă pe o zi pentru a completa jurnalul. Punctul • indică o zi cu observații salvate.</small>
+</section>
+
+<section>
+<h2 id="journal">Jurnal zilnic</h2>
+<p id="phase"></p>
+<label>Sângerare
+<select id="flow">
+<option value="">Neînregistrată</option>
+<option>Absentă</option>
+<option>Ușoară</option>
+<option>Moderată</option>
+<option>Abundentă</option>
+</select></label>
+<div id="ratings"></div>
+<label>Observații și simptome
+<textarea id="notes" placeholder="Cum mă simt astăzi?"></textarea></label>
+<button class="primary" onclick="save()">Salvează ziua</button>
+<p id="status"></p>
+</section>
+
+<section>
+<h2>Grafic hormonal orientativ</h2>
+<svg viewBox="0 0 330 170">
+<rect x="15" y="10" width="55" height="130" fill="#f3b4c6" opacity=".3"/>
+<rect x="70" y="10" width="78" height="130" fill="#bce4d0" opacity=".3"/>
+<rect x="148" y="10" width="32" height="130" fill="#f8dfa0" opacity=".3"/>
+<rect x="180" y="10" width="135" height="130" fill="#dcd0f2" opacity=".3"/>
+<path d="M15 120 Q85 125 120 65 T155 25 Q170 120 195 85 T240 70 T315 120" fill="none" stroke="#cf527e" stroke-width="3"/>
+<path d="M15 130 L155 130 Q190 130 215 45 T280 100 L315 130" fill="none" stroke="#8662b5" stroke-width="3"/>
+<path d="M15 132 L140 132 Q150 130 160 12 Q170 130 180 132 L315 132" fill="none" stroke="#c49b32" stroke-width="3"/>
+<g font-size="11" fill="#544">
+<text x="15" y="158">Ziua 1</text>
+<text x="148" y="158">14</text>
+<text x="298" y="158">28</text>
+</g>
+</svg>
+<p>
+<span style="color:#cf527e">● Estrogen</span> ·
+<span style="color:#8662b5">● Progesteron</span> ·
+<span style="color:#a48120">● LH</span>
+</p>
+<small>Model ilustrativ pentru un ciclu ovulator de 28 de zile. Nu reprezintă valori hormonale măsurate.</small>
+</section>
+
+<section>
+<h2>Cele patru faze</h2>
+<p>🌸 <b>Menstruală:</b> posibilă oboseală și nevoie de odihnă.</p>
+<p>🌿 <b>Foliculară:</b> estrogenul crește, energia poate reveni.</p>
+<p>☀️ <b>Ovulatorie:</b> posibilă creștere a energiei și libidoului.</p>
+<p>🌙 <b>Luteală:</b> posibile modificări ale somnului, dispoziției și sensibilității.</p>
+</section>
+
+<section>
+<h2>Datele mele</h2>
+<button onclick="backup()">Exportă jurnalul</button>
+<label>Importă jurnalul
+<input type="file" accept=".json" onchange="restore(event)">
+</label>
+<p><small>Datele sunt păstrate local, în browser. Nu sunt trimise către un server. Ștergerea datelor browserului poate elimina jurnalul.</small></p>
+<p><small>În perimenopauză ovulația poate fi neregulată sau absentă. Calendarul nu confirmă ovulația și nu este o metodă contraceptivă. Consultă medicul pentru sângerări neobișnuite sau foarte abundente.</small></p>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const key="calendarHormonalV1";
+const names=["Menstruală","Foliculară","Ovulatorie","Luteală"];
+const fields=["energy","mood","sleep","libido","hot"];
+const labels=["Energie","Dispoziție","Calitatea somnului","Libido","Intensitatea bufeurilor"];
+let data={start:"",length:28,bleed:5,irregular:false,logs:{}};
+try{
+ const saved=localStorage.getItem(key);
+ if(saved)data=JSON.parse(saved);
+}catch(e){}
+let now=new Date();
+let year=now.getFullYear(),month=now.getMonth();
+function date(y,m,d){return new Date(Date.UTC(y,m,d))}
+function iso(d){return d.toISOString().slice(0,10)}
+let selected=iso(date(year,month,now.getDate()));
+function format(s){
+ return new Date(s+"T12:00:00").toLocaleDateString("ro-RO",{day:"numeric",month:"long",year:"numeric"});
+}
+function persist(){
+ try{localStorage.setItem(key,JSON.stringify(data));return true}
+ catch(e){return false}
+}
+function phase(s){
+ if(!data.start)return -1;
+ let delta=Math.round((Date.parse(s)-Date.parse(data.start))/86400000);
+ if(delta<0)return -1;
+ let n=delta%data.length+1;
+ let o=data.length-14;
+ if(data.irregular)return delta<data.bleed?0:-1;
+ if(n<=data.bleed)return 0;
+ if(o<=data.bleed+1)return -1;
+ return n<o-1?1:n<=o+1?2:3;
+}
+function render(){
+ $("month").textContent=date(year,month,1).toLocaleDateString("ro-RO",{month:"long",year:"numeric",timeZone:"UTC"});
+ let g=$("grid");
+ g.innerHTML="";
+ ["Lu","Ma","Mi","Jo","Vi","Sâ","Du"].forEach(t=>{
+ let e=document.createElement("small");e.textContent=t;g.append(e);
+ });
+ let offset=(date(year,month,1).getUTCDay()+6)%7;
+ for(let i=0;i<offset;i++)g.append(document.createElement("span"));
+ for(let d=1;d<=date(year,month+1,0).getUTCDate();d++){
+ let s=iso(date(year,month,d)),p=phase(s);
+ let b=document.createElement("button");
+ b.className="day "+(p>=0?"p"+p:"")+(s===selected?" selected":"");
+ b.textContent=d+(data.logs[s]?" •":"");
+ b.onclick=()=>{selected=s;render();loadDay()};
+ g.append(b);
+ }
+ let message="Introdu data ultimei menstruații.";
+ if(data.start){
+ if(data.irregular)message="Ciclu neregulat: fazele viitoare nu sunt estimate.";
+ else{
+ let next=Date.parse(data.start)+data.length*86400000;
+ while(next<+date(year,month,1))next+=data.length*86400000;
+ message="Debut estimat: "+format(iso(new Date(next)));
+ }
+ }
+ $("forecast").textContent=message;
+}
+function loadDay(){
+ $("journal").textContent="Jurnal – "+format(selected);
+ let p=phase(selected);
+ $("phase").textContent=p<0?"Fază nedeterminată":names[p]+" (estimare)";
+ let l=data.logs[selected]||{};
+ ["flow","notes",...fields].forEach(k=>$(k).value=l[k]||"");
+ $("status").textContent="";
+}
+fields.forEach((k,i)=>{
+ let l=document.createElement("label");
+ l.textContent=labels[i];
+ let s=document.createElement("select");
+ s.id=k;
+ ["","1","2","3","4","5"].forEach(v=>{
+ let o=document.createElement("option");
+ o.value=v;
+ o.textContent=v?(v==="1"?"1 – redusă":v==="5"?"5 – ridicată":v):"Neînregistrat";
+ s.append(o);
+ });
+ l.append(s);$("ratings").append(l);
+});
+function settings(){
+ $("start").value=data.start;
+ $("length").value=data.length;
+ $("bleed").value=data.bleed;
+ $("irregular").checked=data.irregular;
+}
+function update(){
+ let l=+$("length").value,b=+$("bleed").value;
+ if(!$("start").value||!Number.isInteger(l)||l<15||l>120||!Number.isInteger(b)||b<1||b>14||b>=l){
+ alert("Verifică data și durata ciclului.");return;
+ }
+ data.start=$("start").value;
+ data.length=l;data.bleed=b;
+ data.irregular=$("irregular").checked;
+ let ok=persist();
+ render();loadDay();
+ if(!ok)alert("Browserul nu permite salvarea permanentă.");
+}
+function move(n){
+ let d=date(year,month+n,1);
+ year=d.getUTCFullYear();month=d.getUTCMonth();
+ selected=iso(d);render();loadDay();
+}
+function save(){
+ let l={};
+ ["flow","notes",...fields].forEach(k=>l[k]=$(k).value);
+ data.logs[selected]=l;
+ let ok=persist();render();
+ $("status").textContent=ok?"✓ Zi salvată.":"Salvare temporară. Exportă jurnalul.";
+}
+function backup(){
+ let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ let url=URL.createObjectURL(blob);
+ let a=document.createElement("a");
+ a.href=url;a.download="jurnal-hormonal.json";a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function restore(e){
+ try{
+ let x=JSON.parse(await e.target.files[0].text());
+ if(!x||typeof x.start!=="string"||(x.start&&!Number.isFinite(Date.parse(x.start)))||!Number.isInteger(x.length)||x.length<15||x.length>120||!Number.isInteger(x.bleed)||x.bleed<1||x.bleed>14||x.bleed>=x.length||!x.logs||typeof x.logs!=="object"||Array.isArray(x.logs))throw Error();
+ if(confirm("Înlocuiești jurnalul actual?")){
+ data=x;persist();settings();render();loadDay();
+ }
+ }catch(e){alert("Fișierul nu este valid.")}
+}
+settings();render();loadDay();
+</script>
+</body>
+</html>
